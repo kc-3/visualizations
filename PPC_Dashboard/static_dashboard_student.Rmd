@@ -1,0 +1,120 @@
+---
+title: "Philadelphia Complaints Against Police (Sep 2019 report)"
+output: 
+  flexdashboard::flex_dashboard:
+    orientation: columns
+    vertical_layout: fill
+    theme: lumen
+---
+
+```{r setup, include=FALSE}
+library(flexdashboard)
+
+```
+
+```{r packages, include=FALSE}
+library(knitr) # to create nice documents in R
+library(tidyverse) # loads ggplot2, dplyr,tidyr,readr,purr,tibble
+library(forcats) # working with categorical variables
+library(lubridate)
+library(janitor)
+```
+
+Load Data
+
+```{r data, include=FALSE}
+df1=read_csv("ppd_complaints.csv")
+df2=read_csv("ppd_complainant_demographics.csv")
+df3=read_csv("ppd_complaint_disciplines.csv")
+```
+
+
+
+Column {data-width=250}
+-----------------------------------------------------------------------
+
+### September complaints by district
+
+```{r}
+dfA=df1 %>% group_by(month=floor_date(date_received, "month")) %>%  summarise(reports=n())
+
+dfA %>% filter(month >= "2019-01-01") %>%
+ ggplot(aes(x=month,y=reports)) + geom_col() +
+  scale_x_date(date_labels = "%b",date_breaks = "1 month") +
+  ggtitle("Complaints filed by month (year to date)")+
+  theme_minimal()
+
+?strftime # see abbreviations for date time labels
+```
+
+Row {data-width=150}
+-----------------------------------------------------------------------
+
+### Complaints by month (2019)
+
+```{r }
+dfB =df3 %>% filter(disciplinary_findings != "Not Applicable")
+
+dfB %>%
+  ggplot(aes(x=disciplinary_findings)) +
+  geom_bar()
+```
+
+### Disciplinary findings 
+
+
+```{r }
+left_join(df3, df1, by = "complaint_id") %>%
+  filter(disciplinary_findings != "Not Applicable") %>%
+  ggplot(aes(x=disciplinary_findings)) +
+  geom_bar(aes(fill=disciplinary_findings)) +
+  facet_wrap(~year(date_received),ncol = 5)+
+  theme_minimal()+
+  theme(axis.text.x=element_blank()) # get rid of the text labels on the x axis
+
+?lubridate #using this for the year() function in our facet
+
+  
+```
+
+#(Historical breakdown for cases sustained by investigation)
+```{r}
+# df1 %>% 
+#   filter(date_received>"2019-09-01") %>%
+#   group_by(district_occurrence) %>%
+#   summarise(complaints=n()) %>% arrange(complaints)
+# 
+# #using arrange from dpylr, to order our table from low to high
+```
+
+```{r}
+df1 %>% 
+  filter(date_received>"2019-09-01") %>%
+  count(district_occurrence,sort=TRUE) %>%
+  DT::datatable(colnames = c("District","Complaints"),rownames = F,
+                 options = list(bPaginate = FALSE))
+
+#bPaginate putting all of these on ONE page
+
+?datatable
+```
+
+
+```{r}
+library(janitor)
+
+df3 %>% tabyl(po_race, po_sex) 
+
+df2 %>% tabyl(complainant_race,complainant_sex) %>%  kable()
+```
+
+```{r}
+
+```
+
+
+
+
+```{r}
+
+```

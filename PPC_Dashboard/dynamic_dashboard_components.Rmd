@@ -1,0 +1,123 @@
+---
+title: 'Dynamic Dashboard Components'
+author: "Your Name"
+date: "XX-XX-XXXX"
+source: "J.Skufca Nov 2019"
+output:
+  html_document:
+    toc: yes
+    toc_depth: '3'
+    df_print: paged
+  html_notebook:
+    toc: yes
+    toc_depth: 3
+    theme: spacelab
+    highlight: tango
+    toc_float: yes
+    collapsed: no
+editor_options:
+  chunk_output_type: inline
+---
+## Interactivity
+
+This notebook provides *support* to the IA640 lab on building dashboards.  I will use this notebook to build the coded driven *elements* of the dashboard, and then cut and paste to insert to file that builds the dashboard.
+
+##### For this dashboard, we will focus on the month of Sept 2019:
+
+Starting with a simple bar chart....then we will explore some other ways to display the Sept. data interactively
+
+```{r}
+
+df1 %>% filter(date_received >= "2019-09-01") %>%
+ggplot(aes(x=date_received)) + geom_bar() +
+  scale_x_date() +
+  ggtitle("Complaints filed by month (year to date)")+
+  theme_minimal()
+```
+
+##### Interaction
+
+Let's add some capability for the plots to be interactive.  I will add something using the `dygraphs` package, looking at reports on a weekly basis.
+
+
+
+```{r}
+library(dygraphs)
+library(ggplot2)
+```
+
+First, we create a dataframe with weekly reports.
+
+```{r}
+dfA=df1 %>% group_by(week_reps=floor_date(date_received, "week")) %>%  summarise(reports=n()) 
+```
+
+Then plot, along with a control for zooming.
+
+```{r}
+dfA  %>% ts_xts() %>% 
+
+
+
+#ts_xts for converting to time series
+
+?dygraph
+?dyRangeSelector
+```
+
+
+
+
+##### Detailed (and interactive) look at this weeks complaints, by district
+
+The `plotly` set of tools has its own plotting capability, but it also allows us to take a ggplot created graph and make it interactive.
+
+```{r}
+library(plotly)
+```
+
+I will recreate one of the graphs from above, simply by piping the result into a `plotly` plotting command.
+
+
+```{r}
+# create the plot
+p1=df1 %>% filter(date_received >= "2019-09-01") %>%
+ggplot(aes(x=date_received)) + 
+         geom_bar() +
+  scale_x_date() +
+  ggtitle("Complaints filed by month (year to date)")+
+  theme_minimal() 
+  
+
+
+ggplotly()
+```
+
+In this case, a little extra work is required to get the date formatted correctly on the tooltip.
+
+```{r}
+# create the plot
+p1=df1 %>% filter(date_received >= "2019-09-01") %>%
+ggplot(aes(x=date_received,text = paste('Date: ', as.Date(date_received)))) + 
+         geom_bar() +
+  scale_x_date() +
+  ggtitle("Complaints filed by month (year to date)")+
+  theme_minimal() 
+  
+ggplotly()
+```
+
+But what I really wanted was to do a stacked barchart by type of complaint.
+
+```{r}
+# create the plot
+p1=df1 %>% filter(date_received >= "2019-09-01") %>%
+ggplot(aes(x=date_received,text = paste('Date: ', as.Date(date_received)))) + 
+         geom_bar(aes(fill=)) + 
+  labs(fill="Classsification of complaint")+
+  scale_x_date() + 
+  ggtitle("Complaints filed by month (year to date)")+
+  theme_minimal() 
+  
+ggplotly(p1,tooltip = c("y","text"))
+```

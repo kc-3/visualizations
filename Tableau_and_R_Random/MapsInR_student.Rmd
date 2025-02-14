@@ -1,0 +1,110 @@
+---
+title: "Making Maps in R"
+author: "Kranthi Chaithanya Thota"
+date: "XX-XX-XXXX"
+output: html_document
+---
+
+Source: Skufca, J. (2017, March 24). Making Maps in R - with focus on Leaflets [Lecture].
+
+
+## Leaflet
+
+```{r}
+library(tidyverse) # dplyr,tidyr,ggplot2,tibble,readr,purrr
+library(leaflet)
+```
+## Look up a specific location: Potsdam
+
+```{r}
+m <- leaflet() %>%    # open a mapping window
+     setView(lng=-74.98,lat=44.67,zoom=14)  %>%       # set the extent of the view
+  addTiles() # Add default OpenStreetMap map tiles
+m  # Print the map
+```
+
+
+## Background tiles and plotting points
+
+```{r}
+df = data.frame(Lat = 1:10, Long = rnorm(10))
+leaflet(df) %>% addCircles() 
+```
+
+```{r}
+leaflet(df) %>% addCircles() %>% addTiles()
+
+```
+
+## Maps and leaflet packages together
+
+```{r}
+library(maps)
+mapStates = map("state", fill = TRUE, plot = F)
+
+leaflet(data = mapStates)  %>%
+  addPolygons(fillColor = topo.colors(10, alpha = NULL), stroke = FALSE) %>% addTiles()
+```
+
+```{r}
+mapCountries = map("world", fill = TRUE, plot=F)
+
+leaflet(data = mapCountries) %>% addTiles() %>%
+  addPolygons(fillColor = topo.colors(10, alpha = NULL), stroke = FALSE)
+```
+## Leaflet marks to encode other variables
+```{r}
+df = data.frame(lat = rnorm(50), lng = rnorm(50),
+  mermaids = runif(50, 5, 20), hair = sample(colors(), 50))
+m = leaflet(df) %>% addTiles()
+m %>% addCircleMarkers(radius= ~mermaids, color=~hair, fill=T) %>% addMeasure()
+```
+
+```{r}
+m <- leaflet() %>% setView(lng = -71.0589, lat = 42.3601, zoom = 10)
+m %>% addProviderTiles("OpenTopoMap")
+
+```
+
+```{r}
+m %>% addProviderTiles("OpenRailwayMap")
+
+```
+
+```{r}
+m %>% addProviderTiles("Stamen.Terrain")
+
+```
+
+```{r}
+m %>% addProviderTiles("Esri.WorldImagery")
+```
+
+
+## Maps can have popup messages
+
+```{r}
+content <- paste(sep = "<br/>",
+  "<b><a href='http://www.samurainoodle.com'>Samurai Noodle</a></b>",
+  "606 5th Ave. S",
+  "Seattle, WA 98138"
+)
+
+leaflet() %>% addTiles() %>%
+  addPopups(-122.327298, 47.597131, content,
+    options = popupOptions()
+  )
+```
+
+```{r}
+df <- read.csv(textConnection(
+"Name,Lat,Long
+Samurai Noodle,47.597131,-122.327298
+Kukai Ramen,47.6154,-122.327157
+Tsukushinbo,47.59987,-122.326726"
+))
+
+leaflet(df) %>% addTiles() %>%
+  addMarkers()
+```
+
